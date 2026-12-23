@@ -35,6 +35,18 @@ Copy `.env.example` to `.env`, add keys, and run `docker compose up -d` again.
 
 To check the AI connection: `docker compose exec backend-1 node tools/aitest.ts`.
 
+### Optional: n8n workflow
+
+n8n is not needed to run the project. To add it:
+
+```
+docker compose -f docker-compose.yml -f docker-compose.n8n.yml up -d --build --wait
+```
+
+It imports and switches on [`automation/n8n/auction-operations.json`](automation/n8n/auction-operations.json), which emails the house team when an item is sold, paid for, not sold, or offered to the next bidder, and when a payment fails. Those emails go to operations@paddle.test in [Mailpit](http://localhost:8025). To see the workflow, open http://localhost:5678 and create a local owner account.
+
+### Without keys
+
 Without an AI key, the listing assistant says so and drafts only from the seller's note; the auctioneer uses built-in lines. Without a Stripe key, payments are simulated.
 
 ## Architecture
@@ -206,7 +218,7 @@ With Stripe test mode, `4242 4242 4242 4242` succeeds. `4000 0000 0000 0341` sav
 | Setup, test commands, measured results | This file |
 | Decisions, options, trade-offs | [DECISIONS.md](DECISIONS.md) |
 | Prompt sharing | [docs/PROMPTS.md](docs/PROMPTS.md) |
-| n8n export | Not applicable. A job queue is used instead, for the reasons in [DECISIONS.md](DECISIONS.md) section 12 |
+| n8n export | [`automation/n8n/auction-operations.json`](automation/n8n/auction-operations.json), an optional workflow for staff alerts. Charges, offers and customer emails use a job queue, for the reasons in [DECISIONS.md](DECISIONS.md) section 12 |
 | Demo video | Sent with the submission |
 
 ### Free tools only

@@ -1,0 +1,450 @@
+{
+  "id": "paddleAuctionOps",
+  "name": "Auction house operations alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "auction-events",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook",
+      "name": "Auction event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "webhookId": "auction-events"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "sold",
+                    "leftValue": "={{ $json.body.type }}",
+                    "rightValue": "sold",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sold"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "paid",
+                    "leftValue": "={{ $json.body.type }}",
+                    "rightValue": "paid",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "paid"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "payment_failed",
+                    "leftValue": "={{ $json.body.type }}",
+                    "rightValue": "payment_failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "payment_failed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "offered",
+                    "leftValue": "={{ $json.body.type }}",
+                    "rightValue": "offered",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "offered"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "unsold",
+                    "leftValue": "={{ $json.body.type }}",
+                    "rightValue": "unsold",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "unsold"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "switch",
+      "name": "What happened?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        260,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Ite1",
+              "name": "subject",
+              "type": "string",
+              "value": "=Sold: {{ $json.body.title }} for {{ $json.body.amount }}"
+            },
+            {
+              "id": "Ite2",
+              "name": "text",
+              "type": "string",
+              "value": "={{ $json.body.title }} sold for {{ $json.body.amount }}. The winner's card is being charged now."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-item-sold",
+      "name": "Item sold",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Pay1",
+              "name": "subject",
+              "type": "string",
+              "value": "=Paid: {{ $json.body.title }}, {{ $json.body.amount }}"
+            },
+            {
+              "id": "Pay2",
+              "name": "text",
+              "type": "string",
+              "value": "=The buyer paid {{ $json.body.amount }} for {{ $json.body.title }}. The invoice and the seller's payout summary have been queued."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-payment-received",
+      "name": "Payment received",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Pay1",
+              "name": "subject",
+              "type": "string",
+              "value": "=Needs attention: payment failed for {{ $json.body.title }}"
+            },
+            {
+              "id": "Pay2",
+              "name": "text",
+              "type": "string",
+              "value": "=The charge of {{ $json.body.amount }} for {{ $json.body.title }} failed. Reason: {{ $json.body.reason }} The system is looking for the next-highest bidder."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-payment-failed",
+      "name": "Payment failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Off1",
+              "name": "subject",
+              "type": "string",
+              "value": "=Offer sent: {{ $json.body.title }} for {{ $json.body.amount }}"
+            },
+            {
+              "id": "Off2",
+              "name": "text",
+              "type": "string",
+              "value": "={{ $json.body.title }} was offered to the next-highest bidder for {{ $json.body.amount }}. They must accept before they are charged."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-offered-to-next-bidder",
+      "name": "Offered to next bidder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Ite1",
+              "name": "subject",
+              "type": "string",
+              "value": "=Not sold: {{ $json.body.title }}"
+            },
+            {
+              "id": "Ite2",
+              "name": "text",
+              "type": "string",
+              "value": "={{ $json.body.title }} did not sell. {{ $json.body.reason }} The seller has been sent a relisting suggestion."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-item-not-sold",
+      "name": "Item not sold",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://mailpit:8025/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ From: { Email: 'n8n@paddle.test', Name: 'Paddle operations' }, To: [{ Email: 'operations@paddle.test', Name: 'House team' }], Subject: $json.subject, Text: $json.text }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "email",
+      "name": "Email the house team",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        860,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Auction event": {
+      "main": [
+        [
+          {
+            "node": "What happened?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What happened?": {
+      "main": [
+        [
+          {
+            "node": "Item sold",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Payment received",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Payment failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Offered to next bidder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Item not sold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Item sold": {
+      "main": [
+        [
+          {
+            "node": "Email the house team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payment received": {
+      "main": [
+        [
+          {
+            "node": "Email the house team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payment failed": {
+      "main": [
+        [
+          {
+            "node": "Email the house team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offered to next bidder": {
+      "main": [
+        [
+          {
+            "node": "Email the house team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Item not sold": {
+      "main": [
+        [
+          {
+            "node": "Email the house team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

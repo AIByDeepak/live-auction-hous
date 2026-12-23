@@ -44,6 +44,12 @@ This produced the `featuretest` command. Testing the screens also turned up two 
 
 This produced the table in the README that maps each requirement to its code and a way to check it.
 
+**8. Adding an n8n workflow**
+
+> Can you add the n8n export as well?
+
+This produced the optional n8n workflow for staff alerts, connected to the automation worker.
+
 ### Problems found by testing along the way
 
 - The first load test let bots bid past their budgets. The next version had too few competing bids to prove much. The third is the one in the repository.

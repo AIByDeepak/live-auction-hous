@@ -19,6 +19,7 @@ const APP = env.APP_URL || 'http://localhost:8080';
 const OFFER_SECONDS = Number(env.OFFER_SECONDS || 600);
 const FEE = Number(env.PLATFORM_FEE_PERCENT || 10) / 100;
 const MAX_ATTEMPTS = 8;
+const N8N = env.N8N_WEBHOOK_URL || ''; // optional: also tell an n8n workflow what happened
 
 type C = pg.PoolClient;
 type Row = Record<string, any>;
@@ -26,6 +27,9 @@ const row = async (c: C, sql: string, p: unknown[] = []): Promise<Row | undefine
 const enqueue = (c: C, kind: string, key: string, payload: Row, delay = 0) =>
   c.query(`INSERT INTO jobs (kind, dedupe_key, payload, run_at) VALUES ($1,$2,$3, now() + make_interval(secs => $4)) ON CONFLICT (dedupe_key) DO NOTHING`,
     [kind, `${kind}:${key}`, payload, delay]);
+
+/** Queued like any other job, so an n8n outage delays staff alerts but never loses them or slows a sale. */
+const tellOps = async (c: C, type: string, id: string, facts: Row) => { if (N8N) await enqueue(c, 'ops_event', `${type}:${id}`, { type, ...facts }); };
 
 async function notify(c: C, user: Row, key: string, m: mail.Mail) {
   const added = await c.query(`INSERT INTO notifications (user_id, subject, body, dedupe_key) VALUES ($1,$2,$3,$4) ON CONFLICT (dedupe_key) DO NOTHING`,
@@ -59,6 +63,7 @@ const handlers: Record<string, (c: C, p: Row) => Promise<void>> = {
   async notify_winner(c, p) {
     const o = (await orderFacts(c, p.orderId))!;
     await notify(c, o.buyer, `won:${o.id}`, mail.won(o, APP));
+    await tellOps(c, 'sold', o.id, { title: o.title, amount: mail.money(o.amount_cents) });
   },
   async charge_order(c, p) {
     const locked = await row(c, `SELECT id FROM orders WHERE id=$1 AND status='charging' FOR UPDATE`, [p.orderId]);
@@ -69,9 +74,11 @@ const handlers: Record<string, (c: C, p: Row) => Promise<void>> = {
       await c.query(`UPDATE orders SET status='paid', payment_ref=$2, paid_at=now() WHERE id=$1`, [o.id, r.ref]);
       await enqueue(c, 'send_invoice', o.id, { orderId: o.id });
       await enqueue(c, 'seller_payout', o.id, { orderId: o.id });
+      await tellOps(c, 'paid', o.id, { title: o.title, amount: mail.money(o.amount_cents) });
     } else {
       await c.query(`UPDATE orders SET status='failed', failure_reason=$2 WHERE id=$1`, [o.id, r.why]);
       await enqueue(c, 'payment_failed', o.id, { orderId: o.id });
+      await tellOps(c, 'payment_failed', o.id, { title: o.title, amount: mail.money(o.amount_cents), reason: r.why });
       await enqueue(c, 'offer_next', o.id, { auctionId: o.auction_id });
     }
   },
@@ -113,10 +120,15 @@ const handlers: Record<string, (c: C, p: Row) => Promise<void>> = {
   async send_offer(c, p) {
     const o = (await orderFacts(c, p.orderId))!;
     await notify(c, o.buyer, `offer:${o.id}`, mail.offer(o, APP));
+    await tellOps(c, 'offered', o.id, { title: o.title, amount: mail.money(o.amount_cents) });
   },
   async expire_offer(c, p) {
     const o = await row(c, `UPDATE orders SET status='expired' WHERE id=$1 AND status='offered' RETURNING *`, [p.orderId]);
     if (o) await enqueue(c, 'offer_next', o.id, { auctionId: o.auction_id });
+  },
+  async ops_event(_c, p) {
+    const r = await fetch(N8N, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p), signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) throw new Error(`n8n answered ${r.status}`);
   },
   async suggest_relist(c, p) {
     const a = (await row(c, `SELECT a.*, row_to_json(s) AS seller FROM auctions a JOIN users s ON s.id=a.seller_id WHERE a.id=$1`, [p.auctionId]))!;
@@ -136,6 +148,7 @@ const handlers: Record<string, (c: C, p: Row) => Promise<void>> = {
     }
     await c.query('UPDATE auctions SET relist_suggestion=$2 WHERE id=$1', [a.id, { startCents: start, reserveCents: reserve, reason }]);
     await notify(c, a.seller, `relist:${a.id}`, mail.relist(a, start, reserve, reason, APP));
+    await tellOps(c, 'unsold', a.id, { title: a.title, reason });
   },
 };
 

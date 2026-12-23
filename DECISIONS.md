@@ -86,11 +86,13 @@ Gemini, Groq and Ollama are supported, so no single free tier is required. If no
 
 **Alerts never punish automatically.** A false alarm costs an admin a minute; a wrongful suspension costs a customer.
 
-## 12. A job table and worker instead of n8n
+## 12. A job table for money, n8n only for staff alerts
 
 **Choice.** Jobs are written in the same transaction as their cause. A sale cannot commit without its charge job.
 
-**Considered.** Self-hosted n8n is good for editing flows visually, but it needs an account and imported workflows before it runs, which breaks "one command". Calling it by webhook also brings back the lost-message problem.
+**Considered.** Running everything in self-hosted n8n. It is good for editing flows visually, but a webhook call can be lost between a sale and its charge.
+
+**So n8n is optional and does what suits it:** alerts to the house team, which staff may want to change without touching code. The worker queues each alert as a job, so if n8n is down the sale is unaffected and the alert arrives later.
 
 **Cost.** Changing a flow means changing code. Emails can very rarely repeat if the worker dies right after sending.
 
