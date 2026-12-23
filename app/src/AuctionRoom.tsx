@@ -21,6 +21,7 @@ export function AuctionRoom() {
 
   useEffect(() => { setMyMax(null); wasIn.current = false; if (user?.role === 'bidder') api('GET', `/auctions/${id}`).then((r) => setMyMax(r.myMax)).catch(() => {}); }, [id, user?.id]);
   if (leading || room?.bids.some((b) => b.bidder === user?.alias)) wasIn.current = true;
+  else if (room?.announcements[0]?.type === 'bid_cancelled') wasIn.current = false; // the house removed this person's bid
   useEffect(() => { if (!leading) setMsg((m) => (m?.ok ? null : m)); }, [leading]); // "You lead" must not outlive the lead
   const latest = room?.announcements[0];
   useEffect(() => {

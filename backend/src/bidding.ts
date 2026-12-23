@@ -172,7 +172,7 @@ export async function cancelBids(auctionId: string, where: { requestId?: string;
       [auctionId, where.requestId ?? null, where.bidderId ?? null, reason]);
     if (!rowCount) return 'nothing_to_cancel';
     await replay(c, a);
-    await emit(c, a, 'bid_cancelled', 'bid_cancelled');
+    await emit(c, a, 'bid_cancelled', a.price_cents === null ? 'reopened' : 'bid_cancelled');
     return 'cancelled';
   });
 }

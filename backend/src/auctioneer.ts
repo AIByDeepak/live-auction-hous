@@ -5,7 +5,7 @@
  * a number word, a currency or an unknown placeholder is thrown away.
  */
 export type Line = 'opened' | 'high_bid' | 'held' | 'extended' | 'going_once' | 'going_twice'
-  | 'sold' | 'unsold' | 'bid_cancelled' | 'cancelled';
+  | 'sold' | 'unsold' | 'bid_cancelled' | 'reopened' | 'cancelled';
 export type Phrases = Partial<Record<Line, string[]>>;
 
 export const DEFAULTS: Record<Line, string[]> = {
@@ -18,9 +18,10 @@ export const DEFAULTS: Record<Line, string[]> = {
   sold: ['Sold to {bidder} for {price}.'],
   unsold: ['No sale. This one goes back to the seller.'],
   bid_cancelled: ['A bid was cancelled by the house. We stand at {price}.'],
+  reopened: ['A bid was cancelled by the house. Bidding is open again at {price}.'],
   cancelled: ['This auction was cancelled by the house.'],
 };
-const NEEDS_PRICE: Line[] = ['opened', 'high_bid', 'held', 'extended', 'going_once', 'going_twice', 'sold', 'bid_cancelled'];
+const NEEDS_PRICE: Line[] = ['opened', 'high_bid', 'held', 'extended', 'going_once', 'going_twice', 'sold', 'bid_cancelled', 'reopened'];
 /** Lines a model may restyle. Outcomes and house notices always use the fixed wording. */
 export const STYLED: Line[] = ['opened', 'high_bid', 'held'];
 

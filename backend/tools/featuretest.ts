@@ -103,7 +103,7 @@ part('Payments and automation');
   const o2 = await order(id, ben, 'offered'); check('Declining passes it to the bidder after that', o2.amountCents === 10000, usd(o2.amountCents));
   await must('POST', `/api/orders/${o2.id}/accept`, {}, ben.token);
   await order(id, ben, 'paid'); check('Accepting the offer charges the card', true);
-  const inbox = async (u: U) => (await must('GET', '/api/me/notifications', undefined, u.token)).map((n: any) => n.subject as string);
+  const inbox = async (u: U): Promise<string[]> => (await must('GET', '/api/me/notifications', undefined, u.token)).map((n: any) => n.subject as string);
   await until('invoice', async () => (await inbox(ben)).some((x) => x.startsWith('Invoice')) && (await inbox(seller)).some((x) => x.startsWith('Payout')));
   check('Winner, failure, offer, invoice and payout messages sent', (await inbox(dev)).some((x) => x.startsWith('You won')) && (await inbox(dev)).some((x) => x.startsWith('Payment failed')) && (await inbox(ben)).some((x) => x.startsWith('You can still get')));
   if (process.env.MAILPIT_URL) {
@@ -119,6 +119,10 @@ part('Admin and fraud');
   const L = await must('GET', `/api/admin/auctions/${id}/ledger`, undefined, admin.token);
   await must('POST', `/api/admin/auctions/${id}/bids/${L.requests[2].id}/cancel`, {}, admin.token);
   let a = await get(id); check('Cancelling a bid restores the right price and leader', a.state.price === 5000 && a.state.leader === ben.alias, usd(a.state.price));
+  const only = await make({ durationS: 15 }); await live(only); await bid(only, asha, 'manual', 1000);
+  const R = await must('GET', `/api/admin/auctions/${only}/ledger`, undefined, admin.token);
+  await must('POST', `/api/admin/auctions/${only}/bids/${R.requests[0].id}/cancel`, {}, admin.token);
+  const e = await get(only); check('Cancelling the only bid reopens the bidding', e.state.price === null && e.state.leader === null && e.announcements[0].text.includes('open again'), e.announcements[0].text);
   try {
     await must('POST', `/api/admin/users/${ben.id}/suspend`, {}, admin.token);
     a = await get(id); check("Suspending an account removes its live bids", a.state.price === 1000 && a.state.leader === asha.alias);
