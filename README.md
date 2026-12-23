@@ -79,7 +79,7 @@ Bot timing is `steady`, `burst`, `snipe` or `mixed`. `--pause` sets seconds betw
 
 ## Measured results
 
-Measured on a 2-core Linux machine with two backend processes, nginx and Postgres 16 running directly on the host. The same commands run in Docker Compose on every push (see the Actions tab).
+Runs 1 to 4 were measured on a 2-core Linux machine with two backend processes, nginx and Postgres 16 running directly on the host. The Mac and GitHub runs use Docker Compose, which is the setup you get from this README. Docker Desktop on a laptop is slower, so expect times like the Mac's. The same commands run on every push (see the Actions tab).
 
 ### Load test: 200 bidders, one auction, two servers
 
@@ -89,6 +89,7 @@ Measured on a 2-core Linux machine with two backend processes, nginx and Postgre
 | 2 | 2,622 | 2,622 | 190 | 1 | $19753.46 | $19753.46 | 6 ms | 245 ms |
 | 3 | 3,066 | 3,066 | 200 | 1 | $19860.79 | $19860.79 | 7 ms | 265 ms |
 | 4 (server killed) | 2,906 | 2,906 | 200 | 1 | $19929.60 | $19929.60 | 8 ms | 265 ms |
+| Docker Desktop, on a Mac | 3,849 | 3,849 | 199 | 1 | $19797.92 | $19797.92 | 138 ms | 1,108 ms |
 | Docker, on GitHub | 2,395 | 2,395 | 191 | 1 | $19945.55 | $19945.55 | – | – |
 
 All 12 checks passed in every run. In run 4, one server was killed with `kill -9` mid-auction and restarted ten seconds later. Most bids are refused because 200 bots race for the same next price; a refusal is recorded with its reason, like any other bid.
