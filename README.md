@@ -202,7 +202,7 @@ With Stripe test mode, `4242 4242 4242 4242` succeeds. `4000 0000 0000 0341` sav
 | Repo with `/app`, `/backend`, `/automation` | This repository |
 | Setup, test commands, measured results | This file |
 | Decisions, options, trade-offs | [DECISIONS.md](DECISIONS.md) |
-| Prompt sharing | [docs/PROMPTS.md](docs/PROMPTS.md), plus the chat link sent with the submission |
+| Prompt sharing | [docs/PROMPTS.md](docs/PROMPTS.md) |
 | n8n export | Not applicable. A job queue is used instead, for the reasons in [DECISIONS.md](DECISIONS.md) section 12 |
 | Demo video | Sent with the submission |
 
