@@ -1,0 +1,30 @@
+{
+  "name": "auction-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "seed": "node tools/seed.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "loadtest": "node tools/loadtest.ts",
+    "bots": "node tools/bots.ts",
+    "fraudtest": "node tools/fraudtest.ts",
+    "verify-auctioneer": "node tools/verify-auctioneer.ts"
+  },
+  "dependencies": {
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1",
+    "stripe": "^23.4.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.1.2"
+  }
+}

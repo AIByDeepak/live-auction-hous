@@ -1,0 +1,24 @@
+name: CI
+on: { push: { branches: [main] }, pull_request: {}, workflow_dispatch: {} }
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm run typecheck && npm test
+        working-directory: backend
+      - run: npm ci && npm run typecheck
+        working-directory: automation
+      - name: Start everything
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Load test, 200 bidders on two instances
+        run: docker compose run --rm tools loadtest
+      - name: Auctioneer check
+        run: docker compose run --rm tools verify-auctioneer
+      - name: Fraud test
+        run: docker compose run --rm tools fraudtest
+      - if: failure()
+        run: docker compose logs --tail 100
