@@ -20,7 +20,10 @@ export const config = {
   ai: {
     provider: env.AI_PROVIDER || 'auto', // auto | gemini | groq | ollama | offline
     geminiKey: env.GEMINI_API_KEY || '',
-    geminiModel: env.GEMINI_MODEL || 'gemini-3.7-flash',
+    geminiModel: env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    geminiFallback: env.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash',
+    geminiUrl: env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com',
+    timeoutMs: int('AI_TIMEOUT_SECONDS', 25) * 1000,
     groqKey: env.GROQ_API_KEY || '',
     groqModel: env.GROQ_MODEL || 'qwen/qwen3.8-27b',
     ollamaUrl: env.OLLAMA_URL || '',

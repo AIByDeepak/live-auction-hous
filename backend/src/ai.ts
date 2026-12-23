@@ -16,12 +16,12 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
   for (let attempt = 0; ; attempt++) {
     const r = await fetch(url, {
       method: 'POST', headers: { 'content-type': 'application/json', ...headers },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(60_000),
+      body: JSON.stringify(body), signal: AbortSignal.timeout(config.ai.timeoutMs),
     });
     if (r.ok) return r.json();
     // Free tiers return 429 under light use, so wait and try again before giving up.
-    if ((r.status === 429 || r.status >= 500) && attempt < 2) {
-      await new Promise((ok) => setTimeout(ok, 1500 * 2 ** attempt));
+    if ((r.status === 429 || r.status >= 500) && attempt < 1) {
+      await new Promise((ok) => setTimeout(ok, 1500));
       continue;
     }
     throw new Error(`${activeProvider()} returned ${r.status}: ${(await r.text()).slice(0, 200)}`);
@@ -34,10 +34,16 @@ async function askJson(prompt: string, photos: Photo[] = []): Promise<any> {
   let text: string;
   switch (activeProvider()) {
     case 'gemini': {
-      const r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${ai.geminiModel}:generateContent`,
+      const ask = (model: string) => post(`${ai.geminiUrl}/v1beta/models/${model}:generateContent`,
         { 'x-goog-api-key': ai.geminiKey },
         { contents: [{ role: 'user', parts: [...b64.map((p) => ({ inlineData: { mimeType: p.mime, data: p.data } })), { text: prompt }] }],
           generationConfig: { responseMimeType: 'application/json' } });
+      // The small model answers fastest. If it is slow, busy or retired, try the larger one.
+      const r = await ask(ai.geminiModel).catch((e: Error) => {
+        if (!ai.geminiFallback || ai.geminiFallback === ai.geminiModel) throw e;
+        console.error(`${ai.geminiModel} failed (${e.message}); trying ${ai.geminiFallback}`);
+        return ask(ai.geminiFallback);
+      });
       text = (r.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
       break;
     }

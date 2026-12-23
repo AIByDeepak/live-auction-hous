@@ -33,6 +33,8 @@ Copy `.env.example` to `.env`, add keys, and run `docker compose up -d` again.
 - **AI (free tier):** set `GEMINI_API_KEY` or `GROQ_API_KEY`, or point `OLLAMA_URL` at a local model.
 - **Payments:** set `STRIPE_SECRET_KEY` to an `sk_test_` key. Live keys are refused.
 
+To check the AI connection: `docker compose exec backend-1 node tools/aitest.ts`.
+
 Without an AI key, the listing assistant says so and drafts only from the seller's note; the auctioneer uses built-in lines. Without a Stripe key, payments are simulated.
 
 ## Architecture
@@ -220,6 +222,8 @@ Set these in `.env`.
 | `SNIPE_WINDOW_SECONDS` | 30 | Late-bid window, and how long a late bid buys |
 | `SNIPE_CAP_SECONDS` | 300 | Most extra time in total |
 | `OFFER_SECONDS` | 600 | How long the next bidder has to accept |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | gemini-3.5-flash-lite, gemini-3.8-flash | The second is used if the first is slow or fails |
+| `AI_TIMEOUT_SECONDS` | 25 | How long to wait for each AI attempt |
 | `REQUIRE_CARD` | true | Card needed before bidding |
 | `DEV_TOOLS` | true | Demo accounts, bots, load test. **Turn off anywhere public** |
 | `SESSION_SECRET` | dev value | Signs sign-in tokens. Change it anywhere public |
