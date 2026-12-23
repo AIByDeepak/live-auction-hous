@@ -13,6 +13,7 @@
     "loadtest": "node tools/loadtest.ts",
     "bots": "node tools/bots.ts",
     "fraudtest": "node tools/fraudtest.ts",
+    "featuretest": "node tools/featuretest.ts",
     "verify-auctioneer": "node tools/verify-auctioneer.ts"
   },
   "dependencies": {

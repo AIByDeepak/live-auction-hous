@@ -57,6 +57,7 @@ Run these while the stack is up.
 
 | Command | What it does |
 |---|---|
+| `docker compose run --rm tools featuretest` | Walks through every feature in the brief and checks each result |
 | `docker compose run --rm tools loadtest` | 200 bidders on one auction across both servers, then 12 checks |
 | `docker compose run --rm tools fraudtest` | Generates auctions with planted shills, prints caught and false alarms |
 | `docker compose run --rm tools verify-auctioneer` | Checks every announcement ever made against recorded bids |

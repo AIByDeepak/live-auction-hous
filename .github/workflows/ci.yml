@@ -14,6 +14,10 @@ jobs:
         working-directory: automation
       - name: Start everything
         run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Every feature in the brief
+        run: docker compose run --rm tools featuretest
+      - name: Bidder bots, last-second bids
+        run: docker compose run --rm tools bots -- --count 6 --timing snipe --snipe-seconds 4 --duration 20
       - name: Load test, 200 bidders on two instances
         run: docker compose run --rm tools loadtest
       - name: Auctioneer check

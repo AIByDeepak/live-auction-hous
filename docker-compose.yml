@@ -83,6 +83,7 @@ services:
       DATABASE_URL: postgres://auction:auction@db:5432/auction
       BASE_URL: http://web
       PUBLIC_URL: http://localhost:8080
+      MAILPIT_URL: http://mailpit:8025
     entrypoint: ["npm", "run", "--silent"]
 
 volumes:
