@@ -111,7 +111,7 @@ The final price is recomputed by separate logic inside the load test, and bids s
 
 All 28 false alarms were honest people who resemble shills: loyal collectors (13), low-budget fans of one seller (12) and housemates of a seller (3). A same-device rule alone catches 28 of 151 with no false alarms.
 
-Weights and the threshold were chosen on seeds 1 to 30; these seeds were not used for tuning. **The bidders are simulated and I wrote both the simulator and the detector, so expect worse numbers on real data.** That is why an alert asks a person to decide and never suspends anyone by itself.
+Weights and the threshold were chosen on seeds 1 to 30; these seeds were not used for tuning. **The bidders are simulated, and the simulator and detector were written together, so expect worse numbers on real data.** That is why an alert asks a person to decide and never suspends anyone by itself.
 
 ## Try each feature
 
@@ -119,7 +119,7 @@ Weights and the threshold were chosen on seeds 1 to 30; these seeds were not use
 2. **Maximum bids.** As Asha, set a maximum of 500. As Ben, set 300. Asha stays ahead at one increment above 300.
 3. **Many bidders.** Run the `bots` command with the auction id from the address bar.
 4. **Anti-sniping.** Bid with less than 30 seconds left. The clock returns to 0:30. Extra time stops at the cap (5 minutes by default).
-5. **Reserve price.** The seeded Leica has a reserve. The room shows "Not met yet", and it does not sell below it.
+5. **Reserve price.** The seeded Leica has a reserve (live for 15 minutes after first start; after that, list an item with a reserve as the seller). The room shows "Not met yet", and it does not sell below it.
 6. **Wrong device clock.** In an auction room, open "Developer: wrong device clock" and choose "2 minutes fast". The countdown shown stays right, next to the one a naive app would show. Changing your computer's real clock works too.
 7. **Two servers.** The room shows which server it is connected to. Run `docker compose stop backend-1` during an auction: the room reconnects and bidding carries on.
 8. **Listing assistant.** As the seller, add a photo and press "Draft the listing from photos" (needs an AI key). Suggested prices come from the seeded sold items, which are listed.
