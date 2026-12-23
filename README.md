@@ -1,6 +1,6 @@
 # Paddle: AI-powered live auction house
 
-Sellers list items with AI help, bidders compete in real time across many auctions, and an AI auctioneer and fraud detector run alongside. Built for the BuildableLabs Wildcard Generalist Engineer assessment. All three phases are included.
+Sellers list items with AI help, bidders compete in real time across many auctions, and an AI auctioneer and fraud detector run alongside. Built for the BuildableLabs Wildcard Generalist Engineer assessment. All three phases are included, and [every requirement is mapped below](#every-requirement-in-the-brief).
 
 ## Start it
 
@@ -87,8 +87,9 @@ Measured on a 2-core Linux machine with two backend processes, nginx and Postgre
 | 2 | 2,622 | 2,622 | 190 | 1 | $19753.46 | $19753.46 | 6 ms | 245 ms |
 | 3 | 3,066 | 3,066 | 200 | 1 | $19860.79 | $19860.79 | 7 ms | 265 ms |
 | 4 (server killed) | 2,906 | 2,906 | 200 | 1 | $19929.60 | $19929.60 | 8 ms | 265 ms |
+| Docker, on GitHub | 2,395 | 2,395 | 191 | 1 | $19945.55 | $19945.55 | – | – |
 
-All 12 checks passed in every run. In the last run, one server was killed with `kill -9` mid-auction and restarted ten seconds later. Most bids are refused because 200 bots race for the same next price; a refusal is recorded with its reason, like any other bid.
+All 12 checks passed in every run. In run 4, one server was killed with `kill -9` mid-auction and restarted ten seconds later. Most bids are refused because 200 bots race for the same next price; a refusal is recorded with its reason, like any other bid.
 
 The final price is recomputed by separate logic inside the load test, and bids sent are compared with what each bot remembers sending, not with the server's own totals.
 
@@ -131,6 +132,83 @@ Weights and the threshold were chosen on seeds 1 to 30; these seeds were not use
 13. **Relisting.** Let a reserve auction end below its reserve. The seller sees suggested prices and a Relist button.
 
 With Stripe test mode, `4242 4242 4242 4242` succeeds. `4000 0000 0000 0341` saves but fails when charged, which triggers the next-bidder offer.
+
+## Every requirement in the brief
+
+`featuretest` means `docker compose run --rm tools featuretest`, which checks each result automatically. "Step" numbers refer to [Try each feature](#try-each-feature).
+
+### Seller, bidder and admin
+
+| Brief | Where it is built | How to check it |
+|---|---|---|
+| Upload photos, AI drafts title, description, category and starting price | [`app/src/Sell.tsx`](app/src/Sell.tsx), [`backend/src/ai.ts`](backend/src/ai.ts) | Step 8 (needs a free AI key) |
+| Review and edit before publishing | [`app/src/Sell.tsx`](app/src/Sell.tsx) | `featuretest`, step 8 |
+| Schedule an auction | "Starts in" on the Sell page | `featuretest` |
+| Seller sees live bids and the final result | [`app/src/AuctionRoom.tsx`](app/src/AuctionRoom.tsx), "Your listings" | Open any listing as the seller |
+| Browse upcoming and live auctions | [`app/src/Pages.tsx`](app/src/Pages.tsx) | Home page |
+| Join a room, place bids, set a maximum | [`app/src/AuctionRoom.tsx`](app/src/AuctionRoom.tsx) | Steps 1 and 2 |
+| Countdown, price and bid history live | [`backend/src/realtime.ts`](backend/src/realtime.ts) | Step 1, in two windows |
+| Admin reviews fraud alerts with explanations | [`app/src/Admin.tsx`](app/src/Admin.tsx) | Step 10 |
+| Admin cancels bids or suspends accounts | [`backend/src/bidding.ts`](backend/src/bidding.ts) | `featuretest`, steps 10 and 11 |
+
+### Phase 1: live bidding
+
+| Brief | Where it is built | How to check it |
+|---|---|---|
+| Multiple auctions live at once | Each auction has its own row lock | `featuretest` |
+| Bid increments by price range | `INCREMENTS` in [`backend/src/engine.ts`](backend/src/engine.ts) | `featuretest` |
+| Automatic max bidding, two maximums resolve correctly | `resolve` in [`backend/src/engine.ts`](backend/src/engine.ts) | `featuretest`, `test`, step 2 |
+| Bid in the last 30 seconds extends, with a cap | `extendedEnd` in [`backend/src/engine.ts`](backend/src/engine.ts) | `featuretest`, step 4 |
+| Reserve not met means no sale | [`backend/src/scheduler.ts`](backend/src/scheduler.ts) | `featuretest`, step 5 |
+| Countdown matches when device clocks are wrong | `ServerClock` in [`app/src/api.ts`](app/src/api.ts) | Step 6 |
+| Server decides bid order and winner, on two instances | `placeBid` in [`backend/src/bidding.ts`](backend/src/bidding.ts) | `loadtest`, step 7 |
+| 200 bidders, no lost bids, one winner, correct price | [`backend/tools/loadtest.ts`](backend/tools/loadtest.ts) | `loadtest` |
+
+### Phase 2: AI
+
+| Brief | Where it is built | How to check it |
+|---|---|---|
+| Listing assistant, with a seeded dataset of sold items | [`backend/src/ai.ts`](backend/src/ai.ts), [`backend/src/pricing.ts`](backend/src/pricing.ts), [`backend/src/seed.ts`](backend/src/seed.ts) | Step 8 |
+| Auctioneer never says a wrong price or invents a bid | [`backend/src/auctioneer.ts`](backend/src/auctioneer.ts) | `verify-auctioneer`, `test`, step 9 |
+| Flags shill bidding and suspicious patterns | [`backend/src/fraud.ts`](backend/src/fraud.ts) | Step 10 |
+| Planted shills, caught and false alarms reported | [`backend/src/simulate.ts`](backend/src/simulate.ts), [`backend/tools/fraudtest.ts`](backend/tools/fraudtest.ts) | `fraudtest` |
+
+### Phase 3: payments and automation (bonus)
+
+| Brief | Where it is built | How to check it |
+|---|---|---|
+| Save a card before bidding, with Stripe test mode | [`backend/src/server.ts`](backend/src/server.ts), Account page | Account page (Stripe needs a test key, otherwise simulated) |
+| Charge the winner when the auction ends | [`automation/src/worker.ts`](automation/src/worker.ts) | `featuretest` |
+| Payment fails, next-highest bidder gets an offer | `offer_next` in [`automation/src/worker.ts`](automation/src/worker.ts) | `featuretest`, step 12 |
+| Winner notice, invoice, payout summary | [`automation/src/templates.ts`](automation/src/templates.ts) | `featuretest`, then Mailpit |
+| Relisting suggestion for unsold items | `suggest_relist` in [`automation/src/worker.ts`](automation/src/worker.ts) | `featuretest`, step 13 |
+
+### Make it testable
+
+| Brief | How |
+|---|---|
+| One command, seed data, two instances, load balancer | `docker compose up --build` |
+| Configurable auction length | "Length" on the Sell page, or `AUCTION_DEFAULT_SECONDS` |
+| Bot script with count, max bids, timing and last-second bids | `bots`, with `--count`, `--max-low`, `--max-high`, `--timing`, `--snipe-seconds` |
+| Load test that checks its own results | `loadtest` |
+| Setting that shifts a client's clock | "Developer: wrong device clock" in any auction room |
+| Command that generates fraud tests and prints results | `fraudtest` |
+| Steps to reproduce each feature | [Try each feature](#try-each-feature) |
+
+### Submission
+
+| Brief | Where |
+|---|---|
+| Repo with `/app`, `/backend`, `/automation` | This repository |
+| Setup, test commands, measured results | This file |
+| Decisions, options, trade-offs | [DECISIONS.md](DECISIONS.md) |
+| Prompt sharing | [docs/PROMPTS.md](docs/PROMPTS.md), plus the chat link sent with the submission |
+| n8n export | Not applicable. A job queue is used instead, for the reasons in [DECISIONS.md](DECISIONS.md) section 12 |
+| Demo video | Sent with the submission |
+
+### Free tools only
+
+Postgres, nginx, Node, React and Mailpit are open source. AI uses the Gemini or Groq free tier, or local Ollama. Payments use Stripe test mode. Nothing needs a paid key.
 
 ## Settings
 
