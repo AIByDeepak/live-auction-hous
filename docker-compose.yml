@@ -86,6 +86,7 @@ services:
       BASE_URL: http://web
       PUBLIC_URL: http://localhost:8080
       MAILPIT_URL: http://mailpit:8025
+      TZ: ${TZ:-Asia/Kolkata}
     entrypoint: ["npm", "run", "--silent"]
 
 volumes:

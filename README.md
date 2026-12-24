@@ -75,6 +75,7 @@ Run these while the stack is up.
 | `docker compose run --rm tools loadtest` | 200 bidders on one auction across both servers, then 12 checks |
 | `docker compose run --rm tools fraudtest` | Generates auctions with planted shills, prints caught and false alarms |
 | `docker compose run --rm tools verify-auctioneer` | Checks every announcement ever made against recorded bids |
+| `docker compose run --rm tools demo` | Sets up a failed payment, so Asha has an offer waiting on her account page |
 | `docker compose run --rm tools bots` | Creates a 2-minute auction and sends bots to it |
 | `docker compose run --rm tools test` | Unit and property tests |
 
